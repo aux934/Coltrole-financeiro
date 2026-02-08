@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle Financeiro</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF and AutoTable libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+    <!--[if lt IE 9]>
+      <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
+      <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+    <![endif]-->
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <div class="header-main">
+                <h1>Controle <span class="highlight">Financeiro</span></h1>
+                <div class="profile-container">
+                    <select id="profile-select" title="Selecionar Perfil"></select>
+                    <button id="add-profile-btn" class="icon-btn-sm" title="Novo Perfil">+</button>
+                    <button id="delete-profile-btn" class="icon-btn-sm delete-icon" title="Excluir Perfil">🗑️</button>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="pdf-btn" class="icon-btn" title="Exportar PDF">📋</button>
+                <button id="backup-btn" class="icon-btn" title="Fazer Backup">💾</button>
+                <button id="restore-btn" class="icon-btn" title="Restaurar Backup">📂</button>
+                <input type="file" id="restore-input" accept=".json" style="display: none;">
+                <button id="theme-toggle" class="icon-btn" aria-label="Alternar Tema">🌙</button>
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tab-navigation">
+            <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+            <button class="tab-btn" data-tab="relatorio">Relatório</button>
+        </nav>
+
+        <main id="dashboard-tab" class="tab-content active">
+            <!-- Month Selector -->
+            <div class="month-selector">
+                <button id="prev-month" class="icon-btn">&lt;</button>
+                <h2 id="current-month-display">Janeiro 2026</h2>
+                <button id="next-month" class="icon-btn">&gt;</button>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="previous-balance-container">
+                <p>Saldo Anterior: <span id="previous-balance-display">R$ 0,00</span></p>
+            </div>
+            <section class="summary">
+                <div class="card income">
+                    <h3>Entradas</h3>
+                    <p class="money" id="income-display">R$ 0,00</p>
+                    <div class="icon">↓</div>
+                </div>
+                <div class="card expense">
+                    <h3>Saídas</h3>
+                    <p class="money" id="expense-display">R$ 0,00</p>
+                    <div class="icon">↑</div>
+                </div>
+                <div class="card total">
+                    <h3>Saldo Total</h3>
+                    <p class="money" id="total-display">R$ 0,00</p>
+                    <div class="icon">$</div>
+                </div>
+            </section>
+
+            <!-- Main Content Grid -->
+            <div class="grid-layout">
+                <!-- Transaction Form -->
+                <section class="form-section card-panel">
+                    <h2>Nova Transação</h2>
+                    <form id="transaction-form">
+                        <div class="form-group">
+                            <label for="description">Descrição</label>
+                            <input type="text" id="description" placeholder="Ex: Salário, Aluguel" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="amount">Valor (R$)</label>
+                            <input type="number" id="amount" placeholder="0.00" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="type">Tipo</label>
+                            <select id="type" required>
+                                <option value="income">Entrada (+)</option>
+                                <option value="expense">Saída (-)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="date">Data</label>
+                            <input type="date" id="date" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Adicionar Transação</button>
+                    </form>
+                </section>
+
+                <!-- Chart Section -->
+                <section class="chart-section card-panel">
+                    <h2>Visão Geral</h2>
+                    <div class="chart-container">
+                        <canvas id="financeChart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Transactions List -->
+            <section class="transactions-section card-panel">
+                <h2>Histórico de Transações</h2>
+                <div class="table-container">
+                    <table id="transactions-table">
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Valor</th>
+                                <th>Data</th>
+                                <th>Tipo</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-body">
+                            <!-- Transactions will be populated here -->
+                        </tbody>
+                    </table>
+                    <p id="no-transactions" class="empty-message">Nenhuma transação registrada.</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Reports Tab -->
+        <main id="relatorio-tab" class="tab-content">
+            <section class="reports-section card-panel">
+                <div class="report-header">
+                    <h2>Relatório de Comparação Mensal</h2>
+                    <button id="export-report-pdf-btn" class="btn-primary btn-export">📄 Exportar PDF</button>
+                </div>
+
+                <div class="report-controls">
+                    <div class="form-group">
+                        <label for="report-months">Número de Meses:</label>
+                        <select id="report-months">
+                            <option value="3">Últimos 3 meses</option>
+                            <option value="6" selected>Últimos 6 meses</option>
+                            <option value="12">Últimos 12 meses</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Mês</th>
+                                <th>Entradas</th>
+                                <th>Saídas</th>
+                                <th>Saldo</th>
+                                <th>Variação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparison-body">
+                            <!-- Comparison data will be populated here -->
+                        </tbody>
+                        <tfoot id="comparison-footer">
+                            <!-- Totals will be populated here -->
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="chart-section-report">
+                    <h3>Gráfico de Comparação</h3>
+                    <div class="chart-container">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="main.js"></script>
+</body>
+
+</html>
